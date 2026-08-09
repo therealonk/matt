@@ -49,13 +49,15 @@ export type Shoot = {
 };
 
 /**
- * Wall-sized cover (~1200px): what the gallery grid loads. Derived by
- * Dropbox's own thumbnailer — as much detail as a wall frame can show.
+ * Wall-sized photo (~1200px): what the gallery grid and the landing's
+ * flight load. Derived by Dropbox's own thumbnailer — as much detail as a
+ * wall frame can show.
  */
-export const wallUrl = (shoot: Shoot) => {
-  const p = shoot.photos[0];
-  return `/api/photo/wall/${p.rev}/${encodePath(p.path)}`;
-};
+export const wallPhotoUrl = (photo: ShootPhoto) =>
+  `/api/photo/wall/${photo.rev}/${encodePath(photo.path)}`;
+
+/** Wall-sized cover: the frame a shoot shows on the wall. */
+export const wallUrl = (shoot: Shoot) => wallPhotoUrl(shoot.photos[0]);
 
 /** Full-quality original: what the detail view shows. Never resized. */
 export const photoUrl = (shoot: Shoot, photo: ShootPhoto) =>

@@ -1,9 +1,10 @@
 # Aperture — Photographer Portfolio Site
 
-A Next.js (App Router) site built around the **Aperture** editorial photo
-wall: a curated three-column gallery with ambient auto-scroll, a gentle
-velocity-driven lens-bow, and a zoom-to-editorial-split detail view with
-per-shoot navigation.
+A Next.js (App Router) site built around two pieces of motion: the
+**Fathom** landing, a camera flight through the catalogue that the visitor
+scrolls to a stop, and the **Aperture** gallery — a curated three-column
+photo wall with ambient auto-scroll, a gentle velocity-driven lens-bow, and
+a zoom-to-editorial-split detail view with per-shoot navigation.
 
 ```bash
 npm install
@@ -15,7 +16,7 @@ npm run build    # production build
 
 | Route | What it is |
 |---|---|
-| `/` | Landing — static blurred impression of the gallery under a theme-field overlay with name, contact and "See our work". No animation engine loads here. |
+| `/` | Landing — the **Fathom** camera flight through the catalogue. Scrolling pushes forward; the flight decelerates as it goes and settles onto the theme field carrying the name, contact and "See our work". |
 | `/work` | The Aperture wall. Click any frame to open its shoot. |
 | `/services`, `/about`, `/contact` | Styled stubs sharing the site's type/theme via `PageShell`. |
 
@@ -30,8 +31,9 @@ pages are real routes.
 | Studio name, contact info, nav links, inquiry types | `src/content/site.ts` |
 | Shoots, photos, camera data | the customer's Dropbox — see below |
 | Dropbox folder path, cache window | `src/lib/dropbox/manifest.ts` |
-| Any motion/layout constant (spec-pinned) | `src/components/aperture/tunables.ts` |
+| Any gallery motion/layout constant (spec-pinned) | `src/components/aperture/tunables.ts` |
 | Wall slot composition | `DESKTOP_SLOTS` in `tunables.ts` |
+| Landing flight + how far you scroll to arrive | `src/components/fathom/tunables.ts` |
 | Theme colors (light/dark) | tokens at the top of `src/app/globals.css` |
 | Fonts | `src/app/layout.tsx` (`next/font`) |
 
@@ -201,6 +203,11 @@ src/
       EdgeFade.tsx    top/bottom gradient fade into the theme background
       ShootDetail.tsx zoom to editorial split + arrows/dots shoot nav,
                       late image loading + neighbour prefetch
+    fathom/           the landing's flight, self-contained
+      tunables.ts     fathom.md's constants, plus the arrival
+      layout.ts       the anchor grid cards scatter across
+      Fathom.tsx      the flight: single rAF engine (dolly, recycling,
+                      the deceleration, and the settle it ends at)
     site/             Chrome (wordmark + fullscreen menu) · PageShell
                       · ContactForm · GalleryEmpty
   app/                routes; globals.css holds the theme tokens
@@ -220,11 +227,21 @@ Design decisions of note:
   cache of the Dropbox catalogue — so Dropbox is swept once per window for
   the whole site rather than once per visitor, and edits appear without a
   redeploy.
-- **Reduced motion** is respected everywhere: no entrance rise, flat wall
-  (no bow), instant zoom, no menu/overlay animation dependencies.
+- **The landing's flight is finite.** fathom.md flies forever; here forward
+  scroll fills a budget and the field's motion is scaled by
+  1 − smoothstep(progress), so the flight decelerates under the visitor's
+  hand and stops. Only the gesture fills that budget — the ambient glide
+  never does, or the page would arrive on its own — and arrival is one-way.
+- **The landing's resting state is the arrived state.** The navigation is
+  ordinary server-rendered markup on the settled field; the engine rewinds
+  to the start of the flight in a layout effect. Without JavaScript, or with
+  reduced motion, the front door is simply already open.
+- **Reduced motion** is respected everywhere: no landing flight, no entrance
+  rise, flat wall (no bow), instant zoom, no menu/overlay animation
+  dependencies.
 - The intro word-drum from the original spec was deliberately replaced by
-  the landing-overlay route (`/`); the wall's entrance rise plays on
-  mounting `/work` instead.
+  the landing route (`/`); the wall's entrance rise plays on mounting
+  `/work` instead.
 
 ## Deviations from `aperture.md` (agreed)
 
