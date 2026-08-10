@@ -86,9 +86,19 @@ export const ARRIVE_BUDGET = ARRIVE_FLICKS * WHEEL_NOTCH_PX * SCROLL_SCALE;
 /** Past this the navigation is live and the flight is over. */
 export const ARRIVED_AT = 0.92;
 
-/** The settle scrim: the theme field, fully covering the frozen flight. */
+/*
+ * The settle scrim: the theme field, fully covering the frozen flight.
+ *
+ * It used to carry backdrop-filter: blur(14px) saturate(0.9). Measured on a
+ * production build, that tripled frame time for the whole settle — 50.1ms
+ * median against 16.7ms without it, 195 of 199 frames over 20ms. The radius
+ * was irrelevant (4px cost the same as 14px): the price is copying and
+ * recompositing a full-screen backdrop every frame while the field behind
+ * it is still moving. It is the same trap the gallery's edge fade hit, for
+ * the same reason. And at FIELD_DIM 1 the scrim ends fully opaque, so the
+ * blur was only ever visible during the crossing.
+ */
 export const FIELD_DIM = 1;
-export const SCRIM_BLUR = "blur(14px) saturate(0.9)";
 
 /** The composed still's tilt (§13), eased in as the flight stops. */
 export const TILT_FROM = 0.55;

@@ -8,7 +8,7 @@
 
 import Fathom from "@/components/fathom/Fathom";
 import { IMAGE_CAP } from "@/components/fathom/tunables";
-import { wallPhotoUrl, type Shoot } from "@/content/shoots";
+import { flightPhotoUrl, type Shoot } from "@/content/shoots";
 import { getShoots } from "@/lib/dropbox/manifest";
 
 /* Same five-minute Dropbox cadence as the gallery. */
@@ -28,7 +28,7 @@ function flightPhotos(shoots: Shoot[]): string[] {
     for (const shoot of shoots) {
       const photo = shoot.photos[round];
       if (!photo) continue;
-      urls.push(wallPhotoUrl(photo));
+      urls.push(flightPhotoUrl(photo));
       if (urls.length >= IMAGE_CAP) break;
     }
   }

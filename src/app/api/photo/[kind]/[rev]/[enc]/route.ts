@@ -1,14 +1,21 @@
 /*
  * GET /api/photo/{kind}/{rev}/{base64url(path)}
  *
- * The only way photos reach the browser. Two kinds, deliberately different:
+ * The only way photos reach the browser. Three kinds, deliberately
+ * different — two derivatives Dropbox renders for us, and the original:
  *
- *   wall  — the gallery grid's cover. Dropbox renders the thumbnail (its
- *           box is 2048×1536 "bestfit", which lands a portrait cover at
- *           ~1230px wide — right at the ceiling a wall frame can show). We
- *           proxy those bytes and mark them immutable.
+ *   wall   — the gallery grid's cover. Dropbox renders the thumbnail (its
+ *            box is 2048×1536 "bestfit", which lands a portrait cover at
+ *            ~1150px wide — right at the ceiling a wall frame can show). We
+ *            proxy those bytes and mark them immutable.
  *
- *   full  — the detail view's photo, always the untouched original. Rather
+ *   flight — the same photo for the landing's flight, at a quarter of the
+ *            pixels. Measured over a steady flight, a card is 130px wide on
+ *            screen half the time and wider than 600px only 4% of it, so the
+ *            wall derivative is several times more image than a card can
+ *            ever show. A 1024×768 "bestfit" box lands a portrait at ~576px.
+ *
+ *   full   — the detail view's photo, always the untouched original. Rather
  *           than stream 20+ MB through the function (Vercel caps a response
  *           at 4.5 MB, and it would burn the bandwidth allowance), we hand
  *           back a redirect to Dropbox's own temporary link and let the
@@ -28,8 +35,17 @@ export const runtime = "nodejs";
 
 /** Dropbox refuses to thumbnail anything past this; we resize it ourselves. */
 const DROPBOX_THUMB_MAX_BYTES = 20 * 1024 * 1024;
-/** Our own ceiling for a wall cover, used only by the fallback path. */
-const WALL_MAX_W = 1200;
+/*
+ * The two derivative sizes. `box` is what Dropbox renders; `maxW` is our own
+ * ceiling for the fallback path below, when Dropbox declines the thumbnail.
+ */
+const TIERS = {
+  wall: { box: "w2048h1536", maxW: 1200 },
+  flight: { box: "w1024h768", maxW: 576 },
+} as const;
+
+type Tier = keyof typeof TIERS;
+const isTier = (k: string): k is Tier => k === "wall" || k === "flight";
 
 const IMMUTABLE = "public, max-age=31536000, s-maxage=31536000, immutable";
 /** Redirects expire with the temporary link they point at (4 h). */
@@ -44,7 +60,7 @@ export async function GET(
   ctx: { params: Promise<{ kind: string; rev: string; enc: string }> }
 ) {
   const { kind, enc } = await ctx.params;
-  if (kind !== "wall" && kind !== "full") return bad("Unknown photo kind", 404);
+  if (!isTier(kind) && kind !== "full") return bad("Unknown photo kind", 404);
 
   let path: string;
   try {
@@ -73,11 +89,12 @@ export async function GET(
       });
     }
 
-    // --- wall cover ---
+    // --- a rendered derivative: the wall's cover, or the flight's card ---
+    const tier = TIERS[kind];
     const res = await content("files/get_thumbnail_v2", {
       resource: { ".tag": "path", path },
       format: { ".tag": "jpeg" },
-      size: { ".tag": "w2048h1536" },
+      size: { ".tag": tier.box },
       mode: { ".tag": "bestfit" },
     });
 
@@ -115,7 +132,7 @@ export async function GET(
     const sharp = (await import("sharp")).default;
     const resized = await sharp(Buffer.from(await original.arrayBuffer()))
       .rotate()
-      .resize({ width: WALL_MAX_W, withoutEnlargement: true })
+      .resize({ width: tier.maxW, withoutEnlargement: true })
       .jpeg({ quality: 82, progressive: true, mozjpeg: true })
       .toBuffer();
 

@@ -16,8 +16,8 @@
  * stop. Only the gesture fills the budget — the ambient auto-glide never
  * does, or the page would arrive on its own. Arrival is one-way.
  *
- * At the stop the theme field washes in over the frozen flight as a blurred
- * scrim, the world takes the composed still's 2° tilt (§13), and the
+ * At the stop the theme field washes in over the frozen flight, the world
+ * takes the composed still's 2° tilt (§13), and the
  * navigation resolves around the wordmark — which is pinned in the centre
  * from the first frame and never moves.
  *
@@ -65,7 +65,6 @@ import {
   POOL,
   RECENT_IMAGES,
   RECYCLE_DURATION,
-  SCRIM_BLUR,
   SCROLL_EASE,
   SCROLL_SCALE,
   SCROLL_SETTLED,
@@ -157,7 +156,7 @@ const ROW: CSSProperties = {
 export default function Fathom({
   photos,
 }: {
-  /** Wall-sized photo URLs, already ordered and capped by the page. */
+  /** Flight-sized photo URLs, already ordered and capped by the page. */
   photos: string[];
 }) {
   const photosRef = useRef(photos);
@@ -513,19 +512,27 @@ export default function Fathom({
       });
     };
 
-    let left = urls.length;
+    /* Reveal as soon as the photographs that are actually ON SCREEN have
+       decoded. The reserve beyond the pool is invisible until something
+       recycles, so blocking the field on it only delays the front door —
+       and letting it load at low priority keeps it out of the way of the
+       fourteen the reveal is waiting for. */
+    let left = pool;
     const decoded = () => {
       if (--left <= 0) reveal();
     };
-    for (const url of urls) {
+    urls.forEach((url, i) => {
+      const onScreen = i < pool;
       const img = new Image();
+      img.setAttribute("fetchpriority", onScreen ? "high" : "low");
       img.src = url;
+      if (!onScreen) return;
       if (img.decode) img.decode().then(decoded, decoded);
       else {
         img.onload = decoded;
         img.onerror = decoded;
       }
-    }
+    });
     const capId = window.setTimeout(reveal, DECODE_CAP_MS); // §8.1 safety cap
     const hintId = window.setTimeout(() => {
       hintOn.current = true;
@@ -625,8 +632,6 @@ export default function Fathom({
           className="pointer-events-none absolute inset-0 z-10"
           style={{
             background: "rgb(var(--background-rgb))",
-            backdropFilter: SCRIM_BLUR,
-            WebkitBackdropFilter: SCRIM_BLUR,
             opacity: FIELD_DIM,
           }}
         />

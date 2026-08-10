@@ -86,11 +86,16 @@ them. `shoot.txt` can override any field if the EXIF is wrong or missing.
 
 ### How photos reach the browser
 
-| | Wall cover | Detail view |
-|---|---|---|
-| Source | Dropbox's thumbnailer (~1200px) | the untouched original |
-| Served by | `/api/photo/wall/…` (proxied) | `/api/photo/full/…` (redirect) |
-| Cached | immutably, keyed by Dropbox `rev` | 1 hour |
+| | Wall cover | Landing flight | Detail view |
+|---|---|---|---|
+| Source | Dropbox's thumbnailer (~1150px) | the same, at ~576px | the untouched original |
+| Served by | `/api/photo/wall/…` (proxied) | `/api/photo/flight/…` (proxied) | `/api/photo/full/…` (redirect) |
+| Cached | immutably, keyed by Dropbox `rev` | immutably | 1 hour |
+
+The flight gets its own size because its cards are small: measured over a
+steady flight, a card is 130px wide on screen half the time and wider than
+600px only 4% of it, so the wall derivative would be several times more
+image than a card can show — fourteen times over, on the front door.
 
 URLs carry the file's Dropbox `rev`, so they are immutable: replace a photo
 and its URL changes, which busts every cache by itself. Originals are
@@ -236,6 +241,11 @@ Design decisions of note:
   ordinary server-rendered markup on the settled field; the engine rewinds
   to the start of the flight in a layout effect. Without JavaScript, or with
   reduced motion, the front door is simply already open.
+- **The settle scrim is not blurred.** It carried a `backdrop-filter` until
+  measurement put the settle at 50.1ms per frame against 16.7ms without it,
+  with the radius making no difference — the price is recompositing a
+  full-screen backdrop every frame while the field behind it still moves.
+  The same trap as the wall's edge fade, for the same reason.
 - **Reduced motion** is respected everywhere: no landing flight, no entrance
   rise, flat wall (no bow), instant zoom, no menu/overlay animation
   dependencies.
