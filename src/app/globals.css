@@ -176,3 +176,70 @@ textarea.field-line {
   height: 1px;
   overflow: hidden;
 }
+
+/* ---- the landing's gallery (src/components/fathom) ----
+ *
+ * The room itself is SVG. Its photographs cannot be: SVG's <image> only
+ * takes an affine transform, so a rectangle can never become a trapezoid,
+ * and at this angle a frame's near edge is a third taller than its far one.
+ * They are real <img> elements warped onto their wall corners by a matrix3d
+ * homography instead, inside a wrapper that carries the same slice mapping
+ * the SVG uses. `--d` is each work's depth, 0 near to 1 far.
+ */
+
+.fathom-works {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1600px;
+  height: 900px;
+  transform-origin: 0 0;
+}
+
+.fathom-work {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100px;
+  height: 100px;
+  transform-origin: 0 0;
+  /* distance softens a print, which is most of what reads as depth */
+  filter: blur(calc(var(--d) * 0.7px));
+}
+
+.fathom-work img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* a lit print gains contrast; it does not gain fog */
+  filter: contrast(1.2) brightness(0.99) saturate(1.06);
+}
+
+.fathom-work i {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+/* grazing light: a hot top edge, a hard fall, and the sheen glass throws back */
+.fathom-work .lit {
+  background: linear-gradient(
+      103deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0) 32%
+    ),
+    linear-gradient(
+      176deg,
+      rgba(255, 255, 255, 0.44) 0%,
+      rgba(255, 255, 255, 0.06) 20%,
+      rgba(0, 0, 0, 0.12) 58%,
+      rgba(0, 0, 0, 0.36) 100%
+    );
+}
+
+/* and distance drains it toward the wall it hangs on */
+.fathom-work .haze {
+  background: var(--room-wall);
+  opacity: calc(var(--d) * 0.26);
+}

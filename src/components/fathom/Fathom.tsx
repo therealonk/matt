@@ -29,10 +29,17 @@
  * layout effect, before the first paint.
  */
 
-import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { SITE } from "@/content/site";
+import Gallery from "./Gallery";
 import {
   anchorInCell,
   buildGrid,
@@ -61,6 +68,8 @@ import {
   MOBILE_SCALE,
   NAV_FROM,
   NAV_TO,
+  ROOM_FROM,
+  ROOM_TO,
   PERSP,
   POOL,
   RECENT_IMAGES,
@@ -73,14 +82,12 @@ import {
   STAGE,
   STAGE_DIM,
   STAGE_INK,
-  TILT_FROM,
-  TILT_X,
-  TILT_Y,
   TITLE_FADE_MS,
   WHEEL_LINE_PX,
   WHEEL_PAGE_FRAC,
   WORLD_REVEAL_DURATION,
   WORLD_REVEAL_Z,
+  WASH_TO,
   ZFAR,
   ZNEAR,
 } from "./tunables";
@@ -129,18 +136,37 @@ const LIGHT_FIELD = {
   "--background-rgb": "237, 235, 230",
   "--hairline": "rgba(22, 21, 18, 0.18)",
   "--dim": "rgba(22, 21, 18, 0.55)",
+  // the gallery's surfaces, all derived from that same paper
+  "--room-wall": "#edebe6",
+  "--room-lit": "#f8f6f2",
+  "--room-shadow": "#dbd8d0",
+  "--room-floor": "#e5e2dc",
+  "--room-line": "rgba(22, 21, 18, 0.20)",
 } as CSSProperties;
 
 /** The arrived state, which is also what SSR renders. */
 const SETTLED_VARS = {
   ...LIGHT_FIELD,
   "--nav": "1",
+  "--room": "1",
   "--mark-mix": "1",
   "--stage-ink": STAGE_INK,
   "--stage-dim": STAGE_DIM,
   "--mark-ink":
     "color-mix(in srgb, var(--stage-ink), var(--foreground) calc(var(--mark-mix) * 100%))",
 } as CSSProperties;
+
+/*
+ * What a narrow screen gets instead of the room: the light of a gallery
+ * with none of its architecture. A one-point perspective needs width, and a
+ * phone crops it away to nothing — so rather than ship a room nobody can
+ * see, the light stays and the walls go.
+ */
+const FLAT_LIGHT =
+  "radial-gradient(120% 62% at 50% -12%, rgba(255,255,255,0.92) 0%," +
+  " rgba(255,255,255,0.5) 38%, rgba(255,255,255,0) 72%)," +
+  " linear-gradient(180deg, var(--room-lit) 0%, var(--room-wall) 52%," +
+  " var(--room-floor) 100%)";
 
 /**
  * Rows hold their space from the first frame, so the name never shifts as
@@ -173,6 +199,7 @@ export default function Fathom({
   const enterRef = useRef<HTMLButtonElement | null>(null);
   const meterRef = useRef<HTMLDivElement | null>(null);
 
+  const [surface, setSurface] = useState<"none" | "room" | "flat">("none");
   const cards = useRef<Card[]>([]);
   const grid = useRef<Grid>({ cols: 3, rows: 3, cells: 9 });
   const dims = useRef({ vw: 0, vh: 0 });
@@ -199,11 +226,23 @@ export default function Fathom({
     const mark = markRef.current;
     const enterEl = enterRef.current;
     if (!section || !field || !veil || !nav || !mark) return;
+
+    /* A one-point perspective needs width. Measured on a 390px viewport the
+       room renders 1500px wide, so a phone sees 26% of it and not one of the
+       eight works lands in frame — the idea is absent, not merely degraded.
+       Narrow screens get the light instead, and none of the room's weight.
+       Chosen for every visitor, reduced motion included: the room is where
+       the landing rests, not something it animates. */
+    setSurface(
+      !photosRef.current.length || isMobile(window.innerWidth) ? "flat" : "room"
+    );
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (!photosRef.current.length) return;
 
     running.current = true;
     section.style.setProperty("--nav", "0");
+    section.style.setProperty("--room", "0");
     section.style.setProperty("--mark-mix", "0");
     nav.style.pointerEvents = "none";
     veil.style.opacity = "0";
@@ -370,23 +409,24 @@ export default function Fathom({
 
     // ---- everything the arrival owns ----
     let wasArrived = false;
-    const paintArrival = (p: number, pe: number) => {
+    let fieldHidden = false;
+    const paintArrival = (p: number, wash: number) => {
       const navReveal = ramp(p, NAV_FROM, NAV_TO);
       section.style.setProperty("--nav", navReveal.toFixed(4));
       section.style.setProperty(
+        "--room",
+        ramp(p, ROOM_FROM, ROOM_TO).toFixed(4)
+      );
+      section.style.setProperty(
         "--mark-mix",
-        ramp(pe, MARK_MIX_FROM, MARK_MIX_TO).toFixed(4)
+        ramp(wash, MARK_MIX_FROM, MARK_MIX_TO).toFixed(4)
       );
       // the name recedes through the ink crossing, then comes back up
-      const crossing = smooth(clamp01(1 - Math.abs(pe - 0.5) * 2));
+      const crossing = smooth(clamp01(1 - Math.abs(wash - 0.5) * 2));
       mark.style.opacity = (1 - MARK_DIP * crossing).toFixed(3);
-      veil.style.opacity = (pe * FIELD_DIM).toFixed(3);
+      veil.style.opacity = (wash * FIELD_DIM).toFixed(3);
 
-      const tilt = ramp(p, TILT_FROM, 1); // the composed still's lean (§13)
-      worldEl.style.transform =
-        `translateZ(${world.current.z.toFixed(1)}px) ` +
-        `rotateX(${(tilt * TILT_X).toFixed(2)}deg) ` +
-        `rotateY(${(tilt * TILT_Y).toFixed(2)}deg)`;
+      worldEl.style.transform = `translateZ(${world.current.z.toFixed(1)}px)`;
 
       // the meter has nothing left to report once the navigation lands
       meter.style.width = `${(p * 100).toFixed(2)}%`;
@@ -430,25 +470,36 @@ export default function Fathom({
         travel.current = Math.min(ARRIVE_BUDGET, travel.current + step);
       }
       const p = travel.current / ARRIVE_BUDGET;
-      const pe = smooth(p);
+      /* The paper covers the flight over the first stretch of the push, and
+         the flight's halt is tied to it: they finish together. */
+      const wash = ramp(p, 0, WASH_TO);
 
-      // the halt: everything the field does is scaled by what is left
-      const dz = (AUTO_DZ + step) * (1 - pe);
-
-      for (const c of cards.current) {
-        c.tz += dz;
-        // a `while` so one very fast step across more than a span still lands
-        while (c.tz > ZNEAR) {
-          c.tz -= SPAN;
-          recycle(c);
-        }
-        while (c.tz < ZFAR) {
-          c.tz += SPAN;
-          recycle(c);
-        }
-        project(c);
+      /* Once the paper is opaque the flight is invisible, so it comes out of
+         the compositing stack entirely rather than being blended under the
+         gallery every frame — which is what made the settle expensive. */
+      const covered = wash >= 1;
+      if (covered !== fieldHidden) {
+        fieldHidden = covered;
+        field.style.display = covered ? "none" : "";
       }
-      paintArrival(p, pe);
+
+      if (!covered) {
+        const dz = (AUTO_DZ + step) * (1 - wash);
+        for (const c of cards.current) {
+          c.tz += dz;
+          // a `while` so one very fast step across more than a span still lands
+          while (c.tz > ZNEAR) {
+            c.tz -= SPAN;
+            recycle(c);
+          }
+          while (c.tz < ZFAR) {
+            c.tz += SPAN;
+            recycle(c);
+          }
+          project(c);
+        }
+      }
+      paintArrival(p, wash);
     };
 
     // ---- inputs (§7) ----
@@ -636,6 +687,18 @@ export default function Fathom({
           }}
         />
 
+        {/* the gallery, building over the paper once it has covered the flight */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-[15]"
+          style={{ opacity: "var(--room)" }}
+        >
+          {surface === "room" && <Gallery photos={photos} />}
+          {surface === "flat" && (
+            <div className="absolute inset-0" style={{ background: FLAT_LIGHT }} />
+          )}
+        </div>
+
         {/* the navigation, resolving around a wordmark that never moves */}
         <div
           ref={navRef}
@@ -650,8 +713,14 @@ export default function Fathom({
           </div>
           <h1
             ref={markRef}
-            className="display text-[clamp(56px,12vw,168px)]"
+            className="display"
             style={{
+              /* in the gallery the name is vinyl on the far wall, so it is
+                 sized to that wall rather than to the viewport */
+              fontSize:
+                surface === "room"
+                  ? "clamp(38px, 7.4vw, 106px)"
+                  : "clamp(56px, 12vw, 168px)",
               color: "var(--mark-ink)",
               transition: `color ${TITLE_FADE_MS}ms ease-out`,
             }}

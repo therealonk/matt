@@ -100,14 +100,69 @@ export const ARRIVED_AT = 0.92;
  */
 export const FIELD_DIM = 1;
 
-/** The composed still's tilt (§13), eased in as the flight stops. */
-export const TILT_FROM = 0.55;
-export const TILT_X = 2;
-export const TILT_Y = -3;
-
-/** Progress window over which the navigation resolves around the name. */
-export const NAV_FROM = 0.68;
+/*
+ * The settle, in sequence.
+ *
+ * The paper covers the flight FIRST, and only then does the gallery build
+ * over it. That ordering is not cosmetic: measured, cross-fading the room
+ * over cards that are still moving underneath costs 33.4ms a frame against
+ * 16.7ms — 137 of 139 frames over 20ms — and it is neither the SVG filters
+ * nor the photographs (removing either changes nothing) but the compositing
+ * of a large semi-transparent layer over moving content. Once the paper is
+ * opaque the flight is taken out of the stack entirely and the room fades in
+ * for free. The navigation lands last, as agreed: architecture is ambient
+ * and can build gradually, but half-faded text reads as a fault.
+ */
+export const WASH_TO = 0.46; // the paper has covered the flight by here
+export const ROOM_FROM = 0.46;
+export const ROOM_TO = 0.82;
+export const NAV_FROM = 0.8;
 export const NAV_TO = 1;
+
+/* ---------------------------- the gallery the landing settles into ---- */
+
+/** The room is drawn in this fixed box and sliced to cover the viewport. */
+export const ROOM_W = 1600;
+export const ROOM_H = 900;
+/** The far wall: x0, y0, x1, y1. */
+export const ROOM_BACK: readonly [number, number, number, number] = [548, 296, 1052, 602];
+/** How hard distance compresses toward the vanishing point. 1 = not at all. */
+export const ROOM_DEPTH = 3.7;
+/** Where each bay starts and ends along a side wall, 0 near → 1 far. */
+export const ROOM_BAYS: readonly (readonly [number, number])[] = [
+  [0.0, 0.24],
+  [0.28, 0.5],
+  [0.54, 0.72],
+  [0.76, 0.92],
+];
+/** How high each bay's work hangs, so the hang is not mechanical. */
+export const ROOM_HANGS: readonly (readonly [number, number])[] = [
+  [0.3, 0.76],
+  [0.34, 0.72],
+  [0.32, 0.75],
+  [0.35, 0.7],
+];
+/** The mat: how far the photograph sits inside its frame. */
+export const ROOM_MAT = 0.13;
+
+/**
+ * The grazing scheme: light at a steep angle, so each work has a hot top
+ * edge and falls away hard, and the room around it stays dark.
+ */
+export const LIT = {
+  spot: 0.66,
+  wash: 0.1,
+  panel: 0.34,
+  bloom: 0.22,
+  spill: 0.18,
+  fixture: 1,
+  floor: 0.3,
+  reflect: 1,
+  haze: 0.18,
+  vignette: 0.46,
+  /** how far distance drains a work toward the wall behind it */
+  depthHaze: 0.26,
+} as const;
 
 /*
  * The wordmark's ink has to travel from the stage's near-white to the

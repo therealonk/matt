@@ -16,7 +16,7 @@ npm run build    # production build
 
 | Route | What it is |
 |---|---|
-| `/` | Landing — the **Fathom** camera flight through the catalogue. Scrolling pushes forward; the flight decelerates as it goes and settles onto the theme field carrying the name, contact and "See our work". |
+| `/` | Landing — the **Fathom** camera flight through the catalogue. Scrolling pushes forward; the flight decelerates, the paper covers it, and a drawn gallery builds around the name, contact and "See our work". Narrow screens get the light without the room. |
 | `/work` | The Aperture wall. Click any frame to open its shoot. |
 | `/services`, `/about`, `/contact` | Styled stubs sharing the site's type/theme via `PageShell`. |
 
@@ -33,7 +33,7 @@ pages are real routes.
 | Dropbox folder path, cache window | `src/lib/dropbox/manifest.ts` |
 | Any gallery motion/layout constant (spec-pinned) | `src/components/aperture/tunables.ts` |
 | Wall slot composition | `DESKTOP_SLOTS` in `tunables.ts` |
-| Landing flight + how far you scroll to arrive | `src/components/fathom/tunables.ts` |
+| Landing flight, the settle's sequence, the room | `src/components/fathom/tunables.ts` |
 | Theme colors (light/dark) | tokens at the top of `src/app/globals.css` |
 | Fonts | `src/app/layout.tsx` (`next/font`) |
 
@@ -96,6 +96,11 @@ The flight gets its own size because its cards are small: measured over a
 steady flight, a card is 130px wide on screen half the time and wider than
 600px only 4% of it, so the wall derivative would be several times more
 image than a card can show — fourteen times over, on the front door.
+
+The gallery the landing settles into hangs **the same flight URLs** on its
+walls. By the time the settle reaches them the browser has them decoded and
+cached, so the room costs no network at all — and its largest frame is about
+300px wide, well inside what that derivative carries.
 
 URLs carry the file's Dropbox `rev`, so they are immutable: replace a photo
 and its URL changes, which busts every cache by itself. Originals are
@@ -213,6 +218,9 @@ src/
       layout.ts       the anchor grid cards scatter across
       Fathom.tsx      the flight: single rAF engine (dolly, recycling,
                       the deceleration, and the settle it ends at)
+      room.ts         the gallery, drawn: one SVG string plus a matrix3d
+                      per work, computed once — its shape never changes
+      Gallery.tsx     that room, with the photographs warped onto its walls
     site/             Chrome (wordmark + fullscreen menu) · PageShell
                       · ContactForm · GalleryEmpty
   app/                routes; globals.css holds the theme tokens
@@ -237,6 +245,25 @@ Design decisions of note:
   1 − smoothstep(progress), so the flight decelerates under the visitor's
   hand and stops. Only the gesture fills that budget — the ambient glide
   never does, or the page would arrive on its own — and arrival is one-way.
+- **The gallery is drawn, and its photographs are not.** The room is flat
+  SVG quads converging on a vanishing point. The works cannot be: SVG's
+  `<image>` only takes an affine transform, so a rectangle can become a
+  parallelogram but never a trapezoid, and at this angle a frame's near edge
+  is a third taller than its far edge. Each work's four corners are solved
+  into a homography and handed to a real `<img>` as a CSS `matrix3d`; the
+  frame and its shadow stay in the SVG sharing those corners, so the layers
+  cannot drift apart.
+- **The settle is sequenced, not overlapped.** The paper covers the flight
+  first, the flight then leaves the compositing stack, and only then does the
+  room build. Measured, cross-fading the room over cards still moving beneath
+  it cost 33.4ms a frame against 16.7ms — 137 of 139 frames over 20ms — and
+  it was neither the SVG filters nor the photographs. Sequenced, every stage
+  of the settle holds 60fps.
+- **Narrow screens get the light, not the room.** A one-point perspective
+  needs width: measured on a 390px viewport the room renders 1500px wide, so
+  a phone sees 26% of it and not one of the eight works lands in frame. Below
+  the mobile breakpoint the landing settles onto a lit field instead, and the
+  room is never built.
 - **The landing's resting state is the arrived state.** The navigation is
   ordinary server-rendered markup on the settled field; the engine rewinds
   to the start of the flight in a layout effect. Without JavaScript, or with
