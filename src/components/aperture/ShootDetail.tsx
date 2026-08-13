@@ -1,10 +1,11 @@
 "use client";
 
 /*
- * ShootDetail — the editorial split (aperture.md §6) extended with per-shoot
- * navigation. The clicked cover zooms from its exact on-screen rectangle
- * into a contained, ratio-preserving print in the right pane; a Bebas title
- * and tightly-kerned Geist Mono details reveal on the left. Arrows + dots
+ * ShootDetail — the portfolio's editorial split (aperture.md §6), extended
+ * with per-shoot navigation. The clicked cover zooms from its exact
+ * on-screen rectangle into a contained, ratio-preserving print in the right
+ * pane; a Bebas title and tightly-kerned Geist Mono details reveal on the
+ * left. Arrows + dots
  * below the print step through the shoot: each photo is loaded only when
  * reached (neighbours prefetch in the background), its aspect measured at
  * runtime, and the print re-fits to it. Close always shrinks back to the
@@ -97,7 +98,7 @@ export default function ShootDetail({
   const aspectOf = (i: number) => aspects.current[i] ?? coverAspect;
 
   // Quality model: the zoom opens on the wall derivative (already cached,
-  // so the flight is never blank), then silently upgrades to the untouched
+  // so the frame is never blank), then silently upgrades to the untouched
   // original once it has loaded. The detail view always ends on originals.
   const coverWall = wallUrl(shoot);
   const coverOrig = photoUrl(shoot, shoot.photos[0]);

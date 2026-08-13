@@ -1,10 +1,18 @@
 # Aperture — Photographer Portfolio Site
 
-A Next.js (App Router) site built around two pieces of motion: the
-**Fathom** landing, a camera flight through the catalogue that the visitor
-scrolls to a stop, and the **Aperture** gallery — a curated three-column
-photo wall with ambient auto-scroll, a gentle velocity-driven lens-bow, and
-a zoom-to-editorial-split detail view with per-shoot navigation.
+A Next.js (App Router) site built around two pieces of motion.
+
+**Three names, used consistently throughout the code and worth learning
+first**, because two of them are rooms and one of them is a wall:
+
+| Name | What it is | Where it lives |
+|---|---|---|
+| the **intro** | the landing's camera flight through the catalogue, which the visitor scrolls to a stop | `src/components/fathom` (after `fathom.md`, the spec it implements) |
+| the **gallery** | the drawn one-point-perspective room the intro settles into, carrying the name, contact details and navigation | `src/components/fathom/room.ts` + `Gallery.tsx` |
+| the **portfolio** | the curated three-column photo wall of the whole catalogue at `/work`, with ambient auto-scroll, a velocity-driven lens-bow and a zoom-to-editorial-split detail view | `src/components/aperture` (after `aperture.md`) |
+
+The two directory names are the specs they implement, not the features;
+the features are the three above.
 
 ```bash
 npm install
@@ -16,8 +24,8 @@ npm run build    # production build
 
 | Route | What it is |
 |---|---|
-| `/` | Landing — the **Fathom** camera flight through the catalogue. Scrolling pushes forward; the flight decelerates, the paper covers it, and a drawn gallery builds around the name, contact and "See our work". Narrow screens get the light without the room. |
-| `/work` | The Aperture wall. Click any frame to open its shoot. |
+| `/` | Landing — the **intro**, and the **gallery** it ends in. Scrolling pushes the flight forward; it decelerates, the paper covers it, and the drawn room builds around the name, contact and "See our work". Narrow screens get the light without the room. Once flown, it is not flown again for the rest of the visit. |
+| `/work` | The **portfolio** wall. Click any frame to open its shoot. |
 | `/services`, `/about`, `/contact` | Styled stubs sharing the site's type/theme via `PageShell`. |
 
 Navigation: the corner **wordmark** (top-left) returns home; **Menu**
@@ -31,16 +39,16 @@ pages are real routes.
 | Studio name, contact info, nav links, inquiry types | `src/content/site.ts` |
 | Shoots, photos, camera data | the customer's Dropbox — see below |
 | Dropbox folder path, cache window | `src/lib/dropbox/manifest.ts` |
-| Any gallery motion/layout constant (spec-pinned) | `src/components/aperture/tunables.ts` |
-| Wall slot composition | `DESKTOP_SLOTS` in `tunables.ts` |
-| Landing flight, the settle's sequence, the room | `src/components/fathom/tunables.ts` |
-| Theme colors (light/dark) | tokens at the top of `src/app/globals.css` |
+| Any portfolio motion/layout constant (spec-pinned) | `src/components/aperture/tunables.ts` |
+| Portfolio slot composition | `DESKTOP_SLOTS` in `tunables.ts` |
+| The intro's flight, the settle's sequence, the gallery | `src/components/fathom/tunables.ts` |
+| Theme colors | tokens at the top of `src/app/globals.css` |
 | Fonts | `src/app/layout.tsx` (`next/font`) |
 
 ## Photos live in Dropbox
 
 There is nothing to upload to this repo and no build step for images. The
-customer manages the gallery entirely from their own Dropbox:
+customer manages the catalogue entirely from their own Dropbox:
 
 ```
 Dropbox / Apps / MK8 / Shoots /
@@ -86,21 +94,23 @@ them. `shoot.txt` can override any field if the EXIF is wrong or missing.
 
 ### How photos reach the browser
 
-| | Wall cover | Landing flight | Detail view |
+| | Portfolio cover | Intro card | Detail view |
 |---|---|---|---|
 | Source | Dropbox's thumbnailer (~1150px) | the same, at ~576px | the untouched original |
 | Served by | `/api/photo/wall/…` (proxied) | `/api/photo/flight/…` (proxied) | `/api/photo/full/…` (redirect) |
 | Cached | immutably, keyed by Dropbox `rev` | immutably | 1 hour |
 
-The flight gets its own size because its cards are small: measured over a
+The intro gets its own size because its cards are small: measured over a
 steady flight, a card is 130px wide on screen half the time and wider than
-600px only 4% of it, so the wall derivative would be several times more
-image than a card can show — fourteen times over, on the front door.
+600px only 4% of it, so the portfolio derivative would be several times more
+image than a card can show — fourteen times over, on the front door. (That
+tier is still called `flight` in the URL: it is a public path and every
+cached response is keyed by it.)
 
-The gallery the landing settles into hangs **the same flight URLs** on its
-walls. By the time the settle reaches them the browser has them decoded and
-cached, so the room costs no network at all — and its largest frame is about
-300px wide, well inside what that derivative carries.
+The gallery hangs **the same URLs** on its walls. By the time the settle
+reaches them the browser has them decoded and cached, so the room costs no
+network at all — and its largest print is about 270px wide on screen, well
+inside what that derivative carries.
 
 URLs carry the file's Dropbox `rev`, so they are immutable: replace a photo
 and its URL changes, which busts every cache by itself. Originals are
@@ -110,7 +120,7 @@ thumbnail a cover — it declines anything over 20 MB, which is exactly what
 a straight-from-camera JPEG looks like — the site resizes it instead.
 
 If Dropbox is unreachable, the last good catalogue keeps serving rather
-than the gallery going blank.
+than the portfolio going blank.
 
 ### Troubleshooting the connection
 
@@ -139,7 +149,7 @@ AUDIT_TOKEN=… npm run shoots:audit -- <site-url>  # against the deployed site
 Reports files that were skipped and why, covers that will crop on the wall,
 photos big enough to slow a phone down, and shoots with no `shoot.txt`. It
 reads `/api/shoots/audit`, so the answers come from the same code that
-builds the gallery. That endpoint needs `SHOOTS_AUDIT_TOKEN` in production
+builds the catalogue. That endpoint needs `SHOOTS_AUDIT_TOKEN` in production
 because it lists file names.
 
 ## Contact form
@@ -205,7 +215,7 @@ src/
     contact.ts        shared form validation · contact-emails.ts
     rate-limit.ts · photo-path.ts
   components/
-    aperture/         the gallery, self-contained
+    aperture/         the PORTFOLIO (/work), self-contained
       tunables.ts     every magic number from the spec, one file
       layout.ts       buildSlots — desktop slots + mobile masonry
       Aperture.tsx    the wall: single rAF engine (scroll, spin, curl,
@@ -213,11 +223,11 @@ src/
       EdgeFade.tsx    top/bottom gradient fade into the theme background
       ShootDetail.tsx zoom to editorial split + arrows/dots shoot nav,
                       late image loading + neighbour prefetch
-    fathom/           the landing's flight, self-contained
-      tunables.ts     fathom.md's constants, plus the arrival
+    fathom/           the INTRO and the GALLERY it ends in, self-contained
+      tunables.ts     fathom.md's constants, plus the arrival and the room
       layout.ts       the anchor grid cards scatter across
-      Fathom.tsx      the flight: single rAF engine (dolly, recycling,
-                      the deceleration, and the settle it ends at)
+      Fathom.tsx      the intro: single rAF engine (dolly, recycling, the
+                      deceleration, and the settle it ends at)
       room.ts         the gallery, drawn: one SVG string plus a matrix3d
                       per work, computed once — its shape never changes
       Gallery.tsx     that room, with the photographs warped onto its walls
@@ -230,17 +240,17 @@ src/
 
 Design decisions of note:
 
-- **The wall freezes while a detail is open** (the engine skips its tick),
+- **The portfolio freezes while a detail is open** (the engine skips its tick),
   so the zoom's origin rectangle stays valid and the close animation lands
   exactly back in place.
-- **Shoot photos load late**: only covers load with the wall; opening a
-  shoot loads the current photo and prefetches its neighbours as you
+- **Shoot photos load late**: only covers load with the portfolio; opening
+  a shoot loads the current photo and prefetches its neighbours as you
   navigate.
 - **`/` and `/work` render per request**, backed by a five-minute shared
   cache of the Dropbox catalogue — so Dropbox is swept once per window for
   the whole site rather than once per visitor, and edits appear without a
   redeploy.
-- **The landing's flight is finite.** fathom.md flies forever; here forward
+- **The intro is finite.** fathom.md flies forever; here forward
   scroll fills a budget and the field's motion is scaled by
   1 − smoothstep(progress), so the flight decelerates under the visitor's
   hand and stops. Only the gesture fills that budget — the ambient glide
@@ -253,9 +263,9 @@ Design decisions of note:
   into a homography and handed to a real `<img>` as a CSS `matrix3d`; the
   frame and its shadow stay in the SVG sharing those corners, so the layers
   cannot drift apart.
-- **The settle is sequenced, not overlapped.** The paper covers the flight
+- **The settle is sequenced, not overlapped.** The paper covers the intro
   first, the flight then leaves the compositing stack, and only then does the
-  room build. Measured, cross-fading the room over cards still moving beneath
+  gallery build. Measured, cross-fading the room over cards still moving beneath
   it cost 33.4ms a frame against 16.7ms — 137 of 139 frames over 20ms — and
   it was neither the SVG filters nor the photographs. Sequenced, every stage
   of the settle holds 60fps.
@@ -272,17 +282,28 @@ Design decisions of note:
   measurement put the settle at 50.1ms per frame against 16.7ms without it,
   with the radius making no difference — the price is recompositing a
   full-screen backdrop every frame while the field behind it still moves.
-  The same trap as the wall's edge fade, for the same reason.
-- **Reduced motion** is respected everywhere: no landing flight, no entrance
-  rise, flat wall (no bow), instant zoom, no menu/overlay animation
+  The same trap as the portfolio's edge fade, for the same reason.
+- **The gallery's prints are built at the size they are seen at.** A
+  transform stretches a bitmap rather than re-rastering it, so a print
+  mapped from a 100px square onto a 163×242 opening was being blown up
+  eightfold on a retina screen — and squeezed out of shape besides. Each
+  work is now built at its own opening's proportions and 2.5× its size
+  (`WORK_OVERSAMPLE`).
+- **The intro plays once per visit.** Every route away from the landing
+  comes back to it, and each return remounts the engine; arrival is
+  recorded in `sessionStorage`, so a return within the same tab rests in
+  the gallery instead of re-flying the catalogue. Closing the tab resets
+  it — a cookie would outlast the visit, which is a different decision.
+- **Reduced motion** is respected everywhere: no intro flight, no entrance
+  rise, flat portfolio (no bow), instant zoom, no menu/overlay animation
   dependencies.
-- The intro word-drum from the original spec was deliberately replaced by
-  the landing route (`/`); the wall's entrance rise plays on mounting
+- The word-drum loader from the original spec was deliberately replaced by
+  the landing route (`/`); the portfolio's entrance rise plays on mounting
   `/work` instead.
 
 ## Deviations from `aperture.md` (agreed)
 
-- No intro word-drum loader — the landing page at `/` is the front door.
+- No word-drum loader — the landing page at `/` is the front door.
 - Photos are organized as **shoots** (cover + set) instead of a flat list
   of 14; the editorial split gains arrows/dots navigation and a per-photo
   camera panel.
@@ -290,13 +311,18 @@ Design decisions of note:
   is built from folder conventions plus an optional `shoot.txt`, and camera
   data comes from EXIF.
 - The edges fade rather than blur. The spec's stacked `backdrop-filter`
-  slabs measured as ~95% of the wall's frame time — a backdrop-filter
+  slabs measured as ~95% of the portfolio's frame time — a backdrop-filter
   re-blurs the moving wall behind it every frame. A gradient to the theme
   background is composited once and costs nothing, taking the wall from
   16 fps to the display's ceiling on a software rasteriser. Frames now stay
   sharp and dissolve into the ground rather than softening into it. The
   reach is larger to suit the different effect (160px against the spec's
   ~61px). Dials live in `tunables.ts` as `EDGE_FADE_*`.
+
+The theme is white-first in every scheme. The tokens the portfolio and the
+inner pages read are the ones the gallery is built from, so the whole site
+stands on one ground; there is no `prefers-color-scheme` override. The
+intro's own stage stays pure black, per `fathom.md` §2.
 
 Everything else — layout slots, motion constants, bow/balloon math, edge
 zoom geometry, fonts, theme tokens — follows the spec's pinned

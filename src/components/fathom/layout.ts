@@ -1,6 +1,6 @@
 /*
- * The anchor grid (fathom.md §6) — where in the frame a card is allowed to
- * sit.
+ * The intro's anchor grid (fathom.md §6) — where in the frame a card is
+ * allowed to sit.
  *
  * Positions are stratified rather than random: the frame is divided into
  * deliberately more cells than there are cards (~2.6×), each card owns one

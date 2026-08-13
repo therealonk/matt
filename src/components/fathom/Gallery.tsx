@@ -1,7 +1,8 @@
 "use client";
 
 /*
- * The gallery layer: the drawn room, and the photographs hung in it.
+ * The GALLERY layer: the drawn room the intro settles into, and the
+ * photographs hung in it.
  *
  * The room itself is one SVG string built in room.ts and injected as-is —
  * it is our own generated markup with nothing user-supplied in it, and
@@ -13,9 +14,9 @@
  * scale to cover, centred — so the two layers stay locked together at every
  * viewport size.
  *
- * They are the SAME urls the flight is already showing. By the time the
- * settle reaches the walls the browser has them decoded and cached, so the
- * gallery costs no network at all.
+ * They are the SAME urls the intro's flight is already showing. By the
+ * time the settle reaches the walls the browser has them decoded and
+ * cached, so the gallery costs no network at all.
  */
 
 import { useEffect, useRef, type CSSProperties } from "react";
@@ -59,7 +60,14 @@ export default function Gallery({ photos }: { photos: string[] }) {
           <div
             key={i}
             className="fathom-work"
-            style={{ transform: work.mIn, "--d": work.depth } as CSSProperties}
+            style={
+              {
+                width: work.w,
+                height: work.h,
+                transform: work.mIn,
+                "--d": work.depth,
+              } as CSSProperties
+            }
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={photos[i % photos.length]} alt="" decoding="async" draggable={false} />

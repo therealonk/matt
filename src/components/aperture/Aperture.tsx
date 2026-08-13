@@ -1,7 +1,13 @@
 "use client";
 
 /*
- * Aperture — the editorial photo wall (aperture.md §§2–5, 7).
+ * The PORTFOLIO — the editorial photo wall at /work (aperture.md §§2–5, 7).
+ *
+ * Not the GALLERY: that is the drawn room the intro settles into on the
+ * landing (components/fathom). This is the browsable wall of the whole
+ * catalogue, and it is its own page. The directory is still called
+ * `aperture` after the spec it implements.
+ *
  * A single rAF loop owns the wall: ambient auto-scroll, user momentum with
  * the spin velocity-counter, the gentle lens-bow + balloon, looping wrap,
  * culling and the edge-fade band heights. GSAP owns only the entrance rise

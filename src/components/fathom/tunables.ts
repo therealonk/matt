@@ -1,11 +1,15 @@
 /*
- * Every magic number from fathom.md, in one file, plus the landing's own
- * arrival. Section references point back to the spec.
+ * Every dial the INTRO turns: fathom.md's magic numbers, the landing's own
+ * arrival, and the GALLERY the arrival ends in. Section references point
+ * back to the spec.
  *
  * Fathom as written is an endless flight. The landing needs it to END —
  * at a navigation tool — so §16's constants are joined here by an arrival
  * budget and the deceleration that rides on it. Everything under "the
  * arrival" is ours; everything above it is the spec's.
+ *
+ * (The PORTFOLIO — the scrolling wall at /work — keeps its own numbers in
+ * components/aperture/tunables.ts.)
  */
 
 // §5 — the 3D projection
@@ -49,7 +53,7 @@ export const SCROLL_SETTLED = 0.08; // below this the accumulators reset
  * tuned for pixels. Firefox on Windows and Linux reports a notch as 3 LINES
  * rather than ~100 pixels; some configurations report pages. These convert a
  * notch into roughly what Chrome would have sent — the same correction the
- * gallery carries, and a no-op wherever pixels are already reported.
+ * portfolio carries, and a no-op wherever pixels are already reported.
  */
 export const WHEEL_LINE_PX = 40; // a 3-line Firefox notch ≈ 120px
 export const WHEEL_PAGE_FRAC = 1; // one "page" = one viewport height
@@ -94,7 +98,7 @@ export const ARRIVED_AT = 0.92;
  * median against 16.7ms without it, 195 of 199 frames over 20ms. The radius
  * was irrelevant (4px cost the same as 14px): the price is copying and
  * recompositing a full-screen backdrop every frame while the field behind
- * it is still moving. It is the same trap the gallery's edge fade hit, for
+ * it is still moving. It is the same trap the portfolio's edge fade hit, for
  * the same reason. And at FIELD_DIM 1 the scrim ends fully opaque, so the
  * blur was only ever visible during the crossing.
  */
@@ -144,6 +148,15 @@ export const ROOM_HANGS: readonly (readonly [number, number])[] = [
 ];
 /** The mat: how far the photograph sits inside its frame. */
 export const ROOM_MAT = 0.13;
+/**
+ * How many element pixels each hung photograph is built from, per room unit
+ * of the opening it fills. A transform stretches a bitmap rather than
+ * re-rastering it, so this is what decides whether the prints look sharp;
+ * the room is drawn at ROOM_W×ROOM_H and then scaled to cover the viewport
+ * and again by device pixel ratio, so it has to be well over 1. See
+ * room.ts → plate().
+ */
+export const WORK_OVERSAMPLE = 2.5;
 
 /**
  * The grazing scheme: light at a steep angle, so each work has a hot top

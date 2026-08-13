@@ -3,7 +3,7 @@
  *
  * Everything here is forgiving on purpose: the customer manages this with
  * folders and a text file, so a missing line, an odd name or a stray file
- * must degrade gracefully rather than break the gallery.
+ * must degrade gracefully rather than break the portfolio.
  */
 
 /** Image types a browser can render — anything else is ignored. */

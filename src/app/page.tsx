@@ -1,9 +1,12 @@
 /*
- * Landing — the site's front door. A camera flight through the catalogue
- * (fathom.md, plus the arrival in components/fathom) that the visitor
- * pushes through by scrolling; it decelerates as they go and settles onto
- * the theme field carrying the studio name, contact details and the on-ramp
- * to the work. The gallery itself stays where it is, on /work.
+ * Landing — the site's front door: the INTRO, and the GALLERY it ends in.
+ *
+ * A camera flight through the catalogue (fathom.md, plus the arrival in
+ * components/fathom) that the visitor pushes through by scrolling. It
+ * decelerates as they go and settles into a drawn gallery room carrying
+ * the studio name, contact details and the on-ramp to the work. The
+ * PORTFOLIO — the scrolling wall of the whole catalogue — stays where it
+ * is, on /work.
  */
 
 import Fathom from "@/components/fathom/Fathom";
@@ -11,11 +14,11 @@ import { IMAGE_CAP } from "@/components/fathom/tunables";
 import { flightPhotoUrl, type Shoot } from "@/content/shoots";
 import { getShoots } from "@/lib/dropbox/manifest";
 
-/* Same five-minute Dropbox cadence as the gallery. */
+/* Same five-minute Dropbox cadence as the portfolio. */
 export const dynamic = "force-dynamic";
 
 /**
- * The flight's photographs: every shoot's cover first, then every shoot's
+ * The intro's photographs: every shoot's cover first, then every shoot's
  * second photo, and so on. A visitor therefore meets the catalogue's best
  * frames before anyone's outtakes, and one very deep shoot cannot crowd out
  * the rest. Capped at IMAGE_CAP so the field always holds a reserve to

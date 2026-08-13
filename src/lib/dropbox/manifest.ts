@@ -5,7 +5,7 @@
  * roughly one API round-trip plus a small download per shoot.txt. The
  * result is cached for CACHE_TTL_MS; when the cache is stale we rebuild,
  * and if Dropbox is unreachable we keep serving the last good copy rather
- * than showing an empty gallery.
+ * than showing an empty catalogue.
  */
 
 import "server-only";
@@ -173,7 +173,7 @@ export type ShootsResult = {
   shoots: Shoot[];
   /** True when Dropbox failed and this is the last good copy. */
   stale: boolean;
-  /** Set when the gallery is empty for a reason worth showing an operator. */
+  /** Set when the catalogue is empty for a reason worth showing an operator. */
   error?: string;
 };
 
@@ -212,7 +212,7 @@ export async function getShoots(): Promise<ShootsResult> {
         : String(err);
     console.error("[dropbox] manifest build failed:", message);
 
-    // Serving the previous gallery beats serving none of it.
+    // Serving the previous catalogue beats serving none of it.
     if (lastGood) return { shoots: lastGood, stale: true };
     return { shoots: [], stale: false, error: message };
   }

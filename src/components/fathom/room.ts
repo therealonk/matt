@@ -1,5 +1,9 @@
 /*
- * The gallery the landing settles into — a one-point-perspective room, drawn.
+ * The GALLERY — the one-point-perspective room the intro settles into, drawn.
+ *
+ * Not to be confused with the PORTFOLIO, the scrolling photo wall at /work
+ * (components/aperture). This room is the intro's endpoint and the site's
+ * navigation; it holds a handful of prints for life, not for browsing.
  *
  * Everything here is flat quads whose edges converge on a vanishing point:
  * walls, a recessed ceiling light, track rails, framed works receding into
@@ -28,6 +32,7 @@ import {
   ROOM_MAT,
   ROOM_W,
   LIT,
+  WORK_OVERSAMPLE,
 } from "./tunables";
 
 type Pt = [number, number];
@@ -40,14 +45,18 @@ const lerp = (a: Pt, b: Pt, t: number): Pt => [
 const pts = (...p: Pt[]) => p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
 
 /**
- * The CSS transform that maps a `unit` square onto an arbitrary quad.
+ * The CSS transform that maps a `w`×`h` rectangle onto an arbitrary quad.
  *
  * Solves the eight unknowns of a plane homography, then packs them into the
  * column-major matrix3d CSS wants. The browser's own perspective divide does
  * the rest — which is the only way to land a rectangle on a trapezoid.
+ *
+ * The source rectangle is not arbitrary: it is the element the browser
+ * rasterises before this transform touches it, so it has to be sized to the
+ * quad. See `plate` below.
  */
-function matrix3d(quad: Pt[], unit = 100): string {
-  const src: Pt[] = [[0, 0], [unit, 0], [unit, unit], [0, unit]];
+function matrix3d(quad: Pt[], sw: number, sh: number): string {
+  const src: Pt[] = [[0, 0], [sw, 0], [sw, sh], [0, sh]];
   const m: number[][] = [];
   for (let i = 0; i < 4; i++) {
     const [x, y] = src[i];
@@ -78,9 +87,39 @@ function matrix3d(quad: Pt[], unit = 100): string {
 export type Work = {
   /** transform for the photograph inside the mat opening */
   mIn: string;
+  /** the element the transform maps from, in px */
+  w: number;
+  h: number;
   /** 0 near → 1 far, for atmospheric perspective */
   depth: number;
 };
+
+const dist = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+/**
+ * How big to build the element a photograph is warped from.
+ *
+ * A transform does not change how many pixels the browser rasterises: the
+ * element is painted at its own CSS size and the matrix stretches that
+ * bitmap. Mapped from a 100px square, the nearest work — 163×242 in room
+ * units, and half again that on a retina screen — was being blown up around
+ * eightfold, which is what "blurry" was. It was also being distorted: a
+ * square crop stretched onto a portrait opening.
+ *
+ * So each work is built at its own opening's proportions (no stretch) and
+ * at WORK_OVERSAMPLE times its room-unit size, since the room is itself
+ * scaled to cover the viewport and then again by device pixel ratio. 2.5
+ * lands the nearest work at ~600px, which is also about all the flight
+ * derivative it is drawn from actually holds.
+ */
+function plate(quad: Pt[]): { w: number; h: number } {
+  const w = (dist(quad[0], quad[1]) + dist(quad[3], quad[2])) / 2;
+  const h = (dist(quad[0], quad[3]) + dist(quad[1], quad[2])) / 2;
+  return {
+    w: Math.round(w * WORK_OVERSAMPLE),
+    h: Math.round(h * WORK_OVERSAMPLE),
+  };
+}
 
 /** t: 0 near → 1 far · s: 0 left → 1 right · h: 0 floor → 1 ceiling. */
 function makeRoom() {
@@ -239,7 +278,8 @@ function makeRoom() {
         `<polygon points="${pts(...outer)}" fill="#fff" stroke="var(--room-line)" stroke-width="1.1"/>`
       );
 
-      works.push({ mIn: matrix3d(inner), depth: +depth.toFixed(4) });
+      const p = plate(inner);
+      works.push({ mIn: matrix3d(inner, p.w, p.h), ...p, depth: +depth.toFixed(4) });
       bases.push({ a: wall(side, a, 0), b: wall(side, b, 0), topY: wall(side, a, h0)[1] });
     });
 

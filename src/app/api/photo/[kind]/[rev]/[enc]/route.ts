@@ -4,16 +4,19 @@
  * The only way photos reach the browser. Three kinds, deliberately
  * different — two derivatives Dropbox renders for us, and the original:
  *
- *   wall   — the gallery grid's cover. Dropbox renders the thumbnail (its
+ *   wall   — the portfolio wall's cover. Dropbox renders the thumbnail (its
  *            box is 2048×1536 "bestfit", which lands a portrait cover at
  *            ~1150px wide — right at the ceiling a wall frame can show). We
  *            proxy those bytes and mark them immutable.
  *
- *   flight — the same photo for the landing's flight, at a quarter of the
- *            pixels. Measured over a steady flight, a card is 130px wide on
- *            screen half the time and wider than 600px only 4% of it, so the
- *            wall derivative is several times more image than a card can
- *            ever show. A 1024×768 "bestfit" box lands a portrait at ~576px.
+ *   flight — the same photo for the INTRO, at a quarter of the pixels, and
+ *            reused by the gallery the intro settles into. Measured over a
+ *            steady flight, a card is 130px wide on screen half the time
+ *            and wider than 600px only 4% of it, so the wall derivative is
+ *            several times more image than a card can ever show. A 1024×768
+ *            "bestfit" box lands a portrait at ~576px. (The tier keeps its
+ *            original name: it is a public URL, and every cached response
+ *            is keyed by it.)
  *
  *   full   — the detail view's photo, always the untouched original. Rather
  *           than stream 20+ MB through the function (Vercel caps a response
@@ -89,7 +92,7 @@ export async function GET(
       });
     }
 
-    // --- a rendered derivative: the wall's cover, or the flight's card ---
+    // --- a rendered derivative: a portfolio cover, or an intro card ---
     const tier = TIERS[kind];
     const res = await content("files/get_thumbnail_v2", {
       resource: { ".tag": "path", path },

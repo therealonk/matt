@@ -1,8 +1,8 @@
 "use client";
 
 /*
- * The wall's top and bottom edges — aperture.md §4.5, painted rather than
- * blurred.
+ * The portfolio wall's top and bottom edges — aperture.md §4.5, painted
+ * rather than blurred.
  *
  * The spec stacked backdrop-filter slabs so the wall genuinely softened
  * into each edge. Measured, that was ~95% of the frame: a backdrop-filter

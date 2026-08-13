@@ -1,6 +1,7 @@
 /*
- * Every magic number from aperture.md, in one file.
- * Section references point back to the spec.
+ * Every magic number the PORTFOLIO turns — aperture.md, in one file.
+ * Section references point back to the spec. (The intro and the gallery
+ * keep theirs in components/fathom/tunables.ts.)
  */
 
 // §3 — layout

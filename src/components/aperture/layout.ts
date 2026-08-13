@@ -1,5 +1,6 @@
 /*
- * buildSlots — aperture.md §3. Deterministic (no RNG); rebuilt on resize.
+ * buildSlots — the portfolio's wall composition, aperture.md §3.
+ * Deterministic (no RNG); rebuilt on resize.
  * Desktop: 13 hand-placed slots on three column lines, looping every
  * TILE_H_DESKTOP·vw. Mobile: two-column masonry with a hand-placed feel,
  * varied by a stable per-index hash.

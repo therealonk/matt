@@ -1,28 +1,37 @@
 @import "tailwindcss";
 
 /*
- * Frozen art tokens (aperture.md §1.5) — the wall chrome AND the opened
- * detail read these. Light theme is the editorial near-white / near-black
- * reference; dark swaps the field, never a scrim takeover.
+ * Frozen art tokens (aperture.md §1.5) — the portfolio wall AND the opened
+ * detail read these, as do the inner pages.
+ *
+ * The site is white-first in every theme. The paper and ink below are the
+ * ones the gallery is built from — the room the intro settles into — and
+ * the portfolio and the inner pages now stand on that same ground, so the
+ * whole site reads as one space whatever the visitor's machine prefers.
+ * There is deliberately no prefers-color-scheme override: a photographer's
+ * prints want one consistent surround, and the intro's own stage is pure
+ * black regardless (see components/fathom/tunables STAGE).
+ *
+ * Note that `color` inherits its COMPUTED value, so a subtree that
+ * redefines --foreground does NOT restyle text that merely inherited it.
+ * Anything sitting on a field of its own has to name its ink.
  */
 :root {
+  color-scheme: light;
+
   --background: #edebe6;
   --foreground: #161512;
   --background-rgb: 237, 235, 230;
   --hairline: rgba(22, 21, 18, 0.18);
   --dim: rgba(22, 21, 18, 0.55);
   --error: #a33d2e;
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #100f0e;
-    --foreground: #e7e5e0;
-    --background-rgb: 16, 15, 14;
-    --hairline: rgba(231, 229, 224, 0.18);
-    --dim: rgba(231, 229, 224, 0.55);
-    --error: #d96a55;
-  }
+  /* the gallery's surfaces, all derived from that same paper */
+  --room-wall: #edebe6;
+  --room-lit: #f8f6f2;
+  --room-shadow: #dbd8d0;
+  --room-floor: #e5e2dc;
+  --room-line: rgba(22, 21, 18, 0.2);
 }
 
 @theme inline {
@@ -177,7 +186,7 @@ textarea.field-line {
   overflow: hidden;
 }
 
-/* ---- the landing's gallery (src/components/fathom) ----
+/* ---- the GALLERY: the room the intro settles into (components/fathom) ----
  *
  * The room itself is SVG. Its photographs cannot be: SVG's <image> only
  * takes an affine transform, so a rectangle can never become a trapezoid,
@@ -200,11 +209,13 @@ textarea.field-line {
   position: absolute;
   left: 0;
   top: 0;
-  width: 100px;
-  height: 100px;
+  /* width/height are per-work: the element is built at the proportions and
+     roughly the pixel count of the opening it is warped onto, so the
+     photograph is rasterised at the size it is seen at. See room.ts. */
   transform-origin: 0 0;
-  /* distance softens a print, which is most of what reads as depth */
-  filter: blur(calc(var(--d) * 0.7px));
+  /* distance softens a print, which is most of what reads as depth. The
+     element is oversampled, so this is scaled down on screen. */
+  filter: blur(calc(var(--d) * 1.1px));
 }
 
 .fathom-work img {

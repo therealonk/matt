@@ -1,7 +1,16 @@
 "use client";
 
 /*
- * Fathom — the landing's camera flight, and the arrival it ends at.
+ * The INTRO — the landing's camera flight, and the gallery it arrives in.
+ *
+ * Three pieces of this site have names, and they are easy to confuse:
+ *   · the INTRO     — this file: the flight through the catalogue at `/`
+ *   · the GALLERY   — the drawn room the intro settles into (room.ts,
+ *                     Gallery.tsx), which carries the site's navigation
+ *   · the PORTFOLIO — the scrolling photo wall at `/work`
+ *                     (components/aperture), a separate page entirely
+ * The directory is still called `fathom` after the spec it implements
+ * (fathom.md); the thing it builds is the intro.
  *
  * fathom.md §§2–8 build an endless forward dolly through a deep field of
  * suspended photographs on a pure-black stage. That flight is reproduced
@@ -14,12 +23,13 @@
  * motion is scaled by 1 − smoothstep(progress): pushing forward makes the
  * whole flight decelerate under the visitor's hand and settle to a dead
  * stop. Only the gesture fills the budget — the ambient auto-glide never
- * does, or the page would arrive on its own. Arrival is one-way.
+ * does, or the page would arrive on its own. Arrival is one-way, and it is
+ * remembered for the visit (see INTRO_SEEN) so coming back does not charge
+ * the same toll twice.
  *
- * At the stop the theme field washes in over the frozen flight, the world
- * takes the composed still's 2° tilt (§13), and the
- * navigation resolves around the wordmark — which is pinned in the centre
- * from the first frame and never moves.
+ * At the stop the paper washes in over the frozen flight, the gallery
+ * builds over the paper, and the navigation resolves around the wordmark —
+ * which is pinned in the centre from the first frame and never moves.
  *
  * Cards are created imperatively and recycled, never server-rendered. The
  * navigation is ordinary markup, so it is in the HTML for crawlers, and the
@@ -121,32 +131,15 @@ type Card = {
   entry: number;
 };
 
-/*
- * The landing settles onto the LIGHT field in every theme.
+/**
+ * The arrived state, which is also what SSR renders.
  *
- * The stage is fathom's pure black (§2). On a dark-mode visitor's machine a
- * wash from #000000 to the dark field's #100f0e is very nearly no change at
- * all — and that wash is the whole arrival. So the settled field is pinned
- * to the light tokens here rather than following the OS. Delete this block
- * to let the landing follow the theme like every other page.
+ * The field itself is not named here: the site's tokens are white-first in
+ * every theme (globals.css), so the paper the intro settles onto and the
+ * gallery's surfaces are already the ones the rest of the site is built
+ * from. Only the stage is the intro's own — pure black, per fathom.md §2.
  */
-const LIGHT_FIELD = {
-  "--background": "#edebe6",
-  "--foreground": "#161512",
-  "--background-rgb": "237, 235, 230",
-  "--hairline": "rgba(22, 21, 18, 0.18)",
-  "--dim": "rgba(22, 21, 18, 0.55)",
-  // the gallery's surfaces, all derived from that same paper
-  "--room-wall": "#edebe6",
-  "--room-lit": "#f8f6f2",
-  "--room-shadow": "#dbd8d0",
-  "--room-floor": "#e5e2dc",
-  "--room-line": "rgba(22, 21, 18, 0.20)",
-} as CSSProperties;
-
-/** The arrived state, which is also what SSR renders. */
 const SETTLED_VARS = {
-  ...LIGHT_FIELD,
   "--nav": "1",
   "--room": "1",
   "--mark-mix": "1",
@@ -167,6 +160,41 @@ const FLAT_LIGHT =
   " rgba(255,255,255,0.5) 38%, rgba(255,255,255,0) 72%)," +
   " linear-gradient(180deg, var(--room-lit) 0%, var(--room-wall) 52%," +
   " var(--room-floor) 100%)";
+
+/*
+ * Flying it once is an arrival; flying it again is a toll.
+ *
+ * Every route away from the landing comes back to it — the browser's Back
+ * button, the wordmark, the portfolio's exit — and each return remounts this
+ * component from scratch. So the fact that a visitor has already pushed
+ * through is remembered for the length of their visit, and a return lands
+ * them in the gallery the intro ends at, already arrived.
+ *
+ * sessionStorage is the right shelf for it: per tab, cleared when the tab
+ * closes, and — unlike an in-memory flag — it survives a reload or a deep
+ * link typed into the same tab. A cookie would outlast the visit, which
+ * means someone who comes back next week never sees the front door again;
+ * that is a decision to make deliberately rather than by accident, and it
+ * is one line to change here if that is wanted. Writing it can throw in
+ * private modes, where the honest answer is simply to fly it again.
+ */
+const INTRO_SEEN = "mk8:intro-seen";
+
+const introSeen = () => {
+  try {
+    return sessionStorage.getItem(INTRO_SEEN) === "1";
+  } catch {
+    return false;
+  }
+};
+
+const rememberIntro = () => {
+  try {
+    sessionStorage.setItem(INTRO_SEEN, "1");
+  } catch {
+    /* storage unavailable — the intro simply plays again */
+  }
+};
 
 /**
  * Rows hold their space from the first frame, so the name never shifts as
@@ -237,6 +265,10 @@ export default function Fathom({
       !photosRef.current.length || isMobile(window.innerWidth) ? "flat" : "room"
     );
 
+    /* Returning within the same visit: stay where the intro left them.
+       Returning at all means they already arrived — the navigation is not
+       live until then — so the resting state IS what they last saw. */
+    if (introSeen()) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (!photosRef.current.length) return;
 
@@ -367,7 +399,7 @@ export default function Fathom({
         "position:absolute;left:50%;top:50%;transform-origin:50% 50%;" +
         "transform-style:preserve-3d;will-change:transform;pointer-events:none";
       /* Only the front face: the spec's back carries a note for an optional
-         flip, which this build leaves at 0° — the gallery owns the detail
+         flip, which this build leaves at 0° — the portfolio owns the detail
          view, so a second face per card would be dead DOM. */
       const face = document.createElement("div");
       face.style.cssText =
@@ -445,6 +477,7 @@ export default function Fathom({
         wasArrived = now;
         arrived.current = now;
         nav.style.pointerEvents = now ? "auto" : "none";
+        if (now) rememberIntro();
       }
     };
 
@@ -745,9 +778,17 @@ export default function Fathom({
             </a>
             <span>{SITE.contact.location}</span>
           </div>
+          {/*
+           * The ink is set explicitly, and in a class rather than inline.
+           * Explicitly, because `color` inherits its COMPUTED value: the
+           * body resolves --foreground before this section overrides it, so
+           * anything here that does not name a colour inherits the body's —
+           * near-white, and invisible once the paper has washed in. In a
+           * class, because an inline colour outranks :hover.
+           */}
           <Link
             href="/work"
-            className="mono-tight mt-[clamp(4px,1.5vh,16px)] border px-9 py-4 text-[13px] uppercase !tracking-[0.18em] transition-colors hover:bg-[var(--foreground)] hover:text-[var(--background)]"
+            className="mono-tight mt-[clamp(4px,1.5vh,16px)] border px-9 py-4 text-[13px] uppercase !tracking-[0.18em] text-[var(--dim)] transition-colors hover:bg-[var(--foreground)] hover:text-[var(--background)]"
             style={{ ...ROW, borderColor: "var(--foreground)", borderRadius: 2 }}
           >
             See our work
@@ -760,8 +801,7 @@ export default function Fathom({
               <Link
                 key={l.href}
                 href={l.href}
-                className="transition-colors hover:text-[var(--foreground)]"
-                style={{ color: "var(--dim)" }}
+                className="text-[var(--dim)] transition-colors hover:text-[var(--foreground)]"
               >
                 {l.label}
               </Link>
